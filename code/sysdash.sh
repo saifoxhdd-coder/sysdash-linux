@@ -11,6 +11,11 @@ system_monitoring()
     echo "========== SYSTEM MONITORING =========="
 
     echo ""
+    echo "--- SYSTEM INFORMATION ---"
+    echo "Operating System: $(. /etc/os-release && echo "$PRETTY_NAME")"
+    echo "Kernel Version: $(uname -r)"
+    echo "Architecture: $(uname -m)"
+    echo "CPU Cores: $(nproc)"
     echo "--- SYSTEM UPTIME ---"
     uptime
 
@@ -79,10 +84,16 @@ security_audit()
 
 while true
 do
-    clear
+    clear  
 
     echo "======================================"
     echo "          SYSDASH DASHBOARD"
+    echo "======================================"
+    echo "Machine: $(hostname)"
+    echo "User: $(whoami)"
+    echo "Date: $(date '+%d/%m/%Y')"
+    echo "Time: $(date '+%H:%M:%S')"
+
     echo "======================================"
     echo "1. System Monitoring"
     echo "2. Log Analysis"
