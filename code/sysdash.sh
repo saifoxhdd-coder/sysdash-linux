@@ -1,6 +1,12 @@
 
 #!/bin/bash
-	
+# SYSDASH COLORS
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+BLUE='\033[0;34m'
+NC='\033[0m'	
 # ==========================================
 # SYSDASH - System Dashboard
 # Author: Saif Eddine
@@ -99,24 +105,71 @@ network_monitoring()
     echo "--- NETWORK STATISTICS ---"
     ip -s link
 }
+# Generate Report
+generate_report()
+{
+    mkdir -p reports
+
+    report_file="reports/sysdash_report_$(date '+%Y%m%d_%H%M%S').txt"
+
+    {
+        echo "======================================"
+        echo "          SYSDASH SYSTEM REPORT"
+        echo "======================================"
+        echo "Date: $(date)"
+        echo "Machine: $(hostname)"
+        echo "User: $(whoami)"
+
+        echo ""
+        echo "--- SYSTEM INFORMATION ---"
+        uname -a
+
+        echo ""
+        echo "--- SYSTEM UPTIME ---"
+        uptime
+
+        echo ""
+        echo "--- MEMORY USAGE ---"
+        free -h
+
+        echo ""
+        echo "--- DISK USAGE ---"
+        df -h /
+
+        echo ""
+        echo "--- NETWORK INTERFACES ---"
+        ip -brief address
+
+        echo ""
+        echo "--- CURRENT UMASK ---"
+        umask
+
+        echo ""
+        echo "========== END OF REPORT =========="
+    } > "$report_file"
+
+    echo "Report generated successfully!"
+    echo "Saved at: $report_file"
+}
 while true
 do
     clear  
 
     echo "======================================"
-    echo "          SYSDASH DASHBOARD"
+    echo -e "${CYAN}          SYSDASH DASHBOARD${NC}"    
     echo "======================================"
-    echo "Machine: $(hostname)"
-    echo "User: $(whoami)"
-    echo "Date: $(date '+%d/%m/%Y')"
-    echo "Time: $(date '+%H:%M:%S')"
+    echo -e "${BLUE}Machine: $(hostname)${NC}"
+    echo -e "${BLUE}User: $(whoami)${NC}"
+    echo -e "${BLUE}Date: $(date '+%d/%m/%Y')${NC}"
+    echo -e "${BLUE}Time: $(date '+%H:%M:%S')${NC}"
 
     echo "======================================"
-    echo "1. System Monitoring"
-    echo "2. Log Analysis"
-    echo "3. Security Audit"
-    echo "4. Network Monitoring"
-    echo "0. Exit"
+    echo -e "${YELLOW}1. System Monitoring${NC}"
+    echo -e "${YELLOW}2. Log Analysis${NC}"
+    echo -e "${YELLOW}3. Security Audit${NC}"
+    echo -e "${YELLOW}4. Network Monitoring${NC}"
+    echo -e "${YELLOW}5. Generate Report${NC}"
+    echo -e "${RED}0. Exit${NC}"
     echo "======================================"
 
     read -p "Choose an option: " choice
@@ -133,6 +186,9 @@ do
             ;;
         4)
             network_monitoring
+            ;;
+        5)
+            generate_report
             ;;
         0)
             echo "Exiting SYSDASH..."
