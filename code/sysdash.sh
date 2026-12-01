@@ -1,6 +1,6 @@
 
 #!/bin/bash
-
+	
 # ==========================================
 # SYSDASH - System Dashboard
 # Author: Saif Eddine
@@ -26,6 +26,55 @@ system_monitoring()
     echo "--- TOP 5 PROCESSES ---"
     ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -n 6
 }
+
+# Log Analysis function
+log_analysis()
+{
+    echo "========== LOG ANALYSIS =========="
+
+    echo ""
+    echo "--- RECENT SYSTEM LOGS ---"
+    tail -n 10 /var/log/syslog
+
+    echo ""
+    echo "--- AUTHENTICATION FAILURES ---"
+    grep -Ei "authentication failure|Failed password|Invalid user" /var/log/auth.log | tail -n 10
+
+    echo ""
+    echo "--- SYSTEM ERRORS ---"
+    grep -i "error" /var/log/syslog | tail -n 10
+    echo ""
+    echo "--- LOG ANALYSIS SUMMARY ---"
+
+    auth_count=$(grep -Eic "authentication failure|Failed password|Invalid user" /var/log/auth.log || true)
+
+    error_count=$(grep -ic "error" /var/log/syslog || true)
+
+    echo "Authentication failures: $auth_count"
+    echo "System error messages: $error_count"
+}
+
+# Security Audit function
+security_audit()
+{
+    echo "========== SECURITY AUDIT =========="
+
+    echo ""
+    echo "--- SYSTEM USERS ---"
+    getent passwd | awk -F: '$7 !~ /(nologin|false)$/ {print $1}'
+
+    echo ""
+    echo "--- SENSITIVE FILE PERMISSIONS ---"
+    ls -l /etc/passwd /etc/shadow
+
+    echo ""
+    echo "--- SUID FILES (FIRST 20) ---"
+    find /usr/bin /usr/local/bin -perm -4000 -type f 2>/dev/null | head -n 20
+
+    echo ""
+    echo "--- CURRENT UMASK ---"
+    umask
+}
 # Main menu
 
 while true
@@ -48,10 +97,10 @@ do
             system_monitoring
             ;;
         2)
-            echo "Log Analysis selected"
+            log_analysis
             ;;
         3)
-            echo "Security Audit selected"
+            security_audit
             ;;
         0)
             echo "Exiting SYSDASH..."
