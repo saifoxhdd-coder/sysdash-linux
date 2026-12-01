@@ -150,6 +150,111 @@ generate_report()
 
     echo "Report generated successfully!"
     echo "Saved at: $report_file"
+}	
+# Live System Dashboard
+system_health()
+{
+    cpu_history=()
+    ram_history=()
+    while true
+    do
+        clear
+
+        cpu_usage=$(LC_ALL=C top -bn1 | awk -F'[, ]+' '/Cpu\(s\)/ {for(i=1;i<=NF;i++) if ($i=="id") {printf "%.1f", 100-$(i-1); exit}}')
+        memory_usage=$(free | awk '/Mem:/ {printf "%.1f", ($2-$7)/$2*100}')
+        disk_usage=$(df / | awk 'NR==2 {gsub("%","",$5); print $5}')
+        cpu_history+=("$cpu_usage")
+        ram_history+=("$memory_usage")
+
+        if [ ${#cpu_history[@]} -gt 20 ]; then
+            cpu_history=("${cpu_history[@]:1}")
+            ram_history=("${ram_history[@]:1}")
+        fi
+        
+    
+
+        echo -e "${CYAN}==============================================${NC}"
+        echo -e "${CYAN}             SYSDASH LIVE DASHBOARD           ${NC}"
+        echo -e "${CYAN}==============================================${NC}"
+        echo ""
+        echo -e "${BLUE}Machine: $(hostname)    Date: $(date '+%d/%m/%Y %H:%M:%S')${NC}"
+        echo ""
+        echo "--------------- SYSTEM RESOURCES -------------"
+
+        for metric in CPU RAM DISK
+        do
+        
+            case "$metric" in
+                CPU) value=$cpu_usage ;;
+                RAM) value=$memory_usage ;;
+                DISK) value=$disk_usage ;;
+            esac
+
+            status=$(awk -v v="$value" 'BEGIN {if (v>=90) print "CRITICAL"; else if (v>=70) print "WARNING"; else print "HEALTHY"}')
+
+            echo ""
+            printf "%-5s : %5s%%  [" "$metric" "$value"
+
+            bars=$(awk -v v="$value" 'BEGIN {n=int(v/5); if(n>20)n=20; if(n<0)n=0; print n}')
+            for ((i=0; i<20; i++))
+            do
+                if (( i < bars )); then
+                    echo -ne "${GREEN}#${NC}"
+                else
+                    echo -ne "-"
+                fi
+            done
+
+            echo "]"
+
+            case "$status" in
+                HEALTHY) echo -e "        Status: ${GREEN}$status${NC}" ;;
+                WARNING) echo -e "        Status: ${YELLOW}$status${NC}" ;;
+                CRITICAL) echo -e "        Status: ${RED}$status${NC}" ;;
+            esac
+        done
+        echo ""
+        echo ""
+        echo "========== CPU HISTORY (LAST 20) =========="
+
+        for ((level=8; level>=1; level--))
+        do
+            for sample in "${cpu_history[@]}"
+            do
+                bars=$(awk -v v="$sample" 'BEGIN {n=int(v/12.5); if(v>0 && n<1)n=1; if(n>8)n=8; print n}')
+                if (( bars >= level )); then
+                    printf "%b" "${GREEN}███${NC}"
+                else
+                    printf "   "
+                fi
+            done
+            echo ""
+        done
+        echo ""
+        echo "========== RAM HISTORY (LAST 20) =========="
+
+        for ((level=8; level>=1; level--))
+        do
+            for sample in "${ram_history[@]}"
+            do
+                bars=$(awk -v v="$sample" 'BEGIN {n=int(v/12.5); if(v>0 && n<1)n=1; if(n>8)n=8; print n}')
+                if (( bars >= level )); then
+                    printf "%b" "${CYAN}███${NC}"
+                else
+                    printf "   "
+                fi
+            done
+            echo ""
+        done
+        echo -e "${CYAN}==============================================${NC}"
+        echo -e "${YELLOW}Refreshing every 2 seconds | Press Q to return${NC}"
+        echo -e "${CYAN}==============================================${NC}"
+
+        read -t 2 -n 1 key
+        if [[ "$key" == "q" || "$key" == "Q" ]]; then
+            break
+        fi
+    done
 }
 while true
 do
@@ -169,6 +274,7 @@ do
     echo -e "${YELLOW}3. Security Audit${NC}"
     echo -e "${YELLOW}4. Network Monitoring${NC}"
     echo -e "${YELLOW}5. Generate Report${NC}"
+    echo -e "${YELLOW}6. Live System Dashboard${NC}"
     echo -e "${RED}0. Exit${NC}"
     echo "======================================"
 
@@ -189,6 +295,9 @@ do
             ;;
         5)
             generate_report
+            ;;
+        6)
+            system_health
             ;;
         0)
             echo "Exiting SYSDASH..."
