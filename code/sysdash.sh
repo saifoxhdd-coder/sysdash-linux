@@ -80,8 +80,25 @@ security_audit()
     echo "--- CURRENT UMASK ---"
     umask
 }
-# Main menu
+	# Main menu
+# Network Monitoring
+network_monitoring()
+{
+    echo ""
+    echo "========== NETWORK MONITORING =========="
+    echo ""
 
+    echo "--- NETWORK INTERFACES ---"
+    ip -brief address 2>/dev/null || echo "Network information unavailable."
+
+    echo ""
+    echo "--- DEFAULT GATEWAY ---"
+    ip route | awk '$1 == "default" {print; found=1} END {if (!found) print "No default gateway found."}'
+
+    echo ""
+    echo "--- NETWORK STATISTICS ---"
+    ip -s link
+}
 while true
 do
     clear  
@@ -98,6 +115,7 @@ do
     echo "1. System Monitoring"
     echo "2. Log Analysis"
     echo "3. Security Audit"
+    echo "4. Network Monitoring"
     echo "0. Exit"
     echo "======================================"
 
@@ -112,6 +130,9 @@ do
             ;;
         3)
             security_audit
+            ;;
+        4)
+            network_monitoring
             ;;
         0)
             echo "Exiting SYSDASH..."
