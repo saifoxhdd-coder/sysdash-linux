@@ -151,6 +151,86 @@ generate_report()
     echo "Report generated successfully!"
     echo "Saved at: $report_file"
 }	
+# Draw an automatic-scale line graph
+draw_graph()
+{
+    local title="$1"
+    local graph_color="$2"
+    local values="$3"
+if [[ "$title" == "CPU USAGE HISTORY (%)" ]]; then
+    
+    
+    values=$(awk -v values="$values" 'BEGIN {
+        n = split(values, a, " ")
+        for (i = 1; i <= n; i++) {
+            if (a[i] < 0) a[i] = 0
+            if (a[i] > 100) a[i] = 100
+            printf "%s%.1f", (i == 1 ? "" : " "), a[i]
+        }
+    }')
+fi
+    echo ""
+    echo -e "${graph_color}${title}${NC}"
+
+    awk -v values="$values" '
+    BEGIN {
+        n = split(values, a, " ")
+
+        if (n < 1) exit
+        min = a[1]
+        max = a[1]
+
+        for (i = 1; i <= n; i++) {
+            if (a[i] < min) min = a[i]
+            if (a[i] > max) max = a[i]
+        }
+
+       if (max - min < 5) {
+    min = min - 2.5
+    max = max + 2.5
+}
+
+if (min < 0) min = 0
+if (max <= min) max = min + 5
+          
+
+        min = int(min)
+        max = int(max + 0.99)
+        range = max - min
+        width = (n - 1) * 3 + 1
+
+        for (i = 1; i <= n; i++) {
+            y[i] = int((a[i] - min) * 10 / range + 0.5)
+            x[i] = (i - 1) * 3
+            grid[y[i], x[i]] = "P"
+        }
+
+        for (i = 1; i < n; i++) {
+            for (j = 1; j < 3; j++) {
+                row = int(y[i] + (y[i+1] - y[i]) * j / 3 + 0.5)
+                col = x[i] + j
+                grid[row, col] = "L"
+            }
+        }
+
+        for (r = 10; r >= 0; r--) {
+            printf "%5.1f |", min + r * range / 10
+            for (c = 0; c < width; c++) {
+                if (grid[r, c] == "P") printf "●"
+                else if (grid[r, c] == "L") printf "·"
+                else printf " "
+            }
+            printf "\n"
+        }
+
+        printf "       +"
+        for (c = 0; c < width; c++) printf "─"
+        printf "\n        1"
+        printf "%*s%d\n", width - 1, "", n
+    }'
+
+    echo -e "${NC}"
+}
 # Live System Dashboard
 system_health()
 {
@@ -215,37 +295,8 @@ system_health()
         done
         echo ""
         echo ""
-        echo "========== CPU HISTORY (LAST 20) =========="
-
-        for ((level=8; level>=1; level--))
-        do
-            for sample in "${cpu_history[@]}"
-            do
-                bars=$(awk -v v="$sample" 'BEGIN {n=int(v/12.5); if(v>0 && n<1)n=1; if(n>8)n=8; print n}')
-                if (( bars >= level )); then
-                    printf "%b" "${GREEN}███${NC}"
-                else
-                    printf "   "
-                fi
-            done
-            echo ""
-        done
-        echo ""
-        echo "========== RAM HISTORY (LAST 20) =========="
-
-        for ((level=8; level>=1; level--))
-        do
-            for sample in "${ram_history[@]}"
-            do
-                bars=$(awk -v v="$sample" 'BEGIN {n=int(v/12.5); if(v>0 && n<1)n=1; if(n>8)n=8; print n}')
-                if (( bars >= level )); then
-                    printf "%b" "${CYAN}███${NC}"
-                else
-                    printf "   "
-                fi
-            done
-            echo ""
-        done
+        draw_graph "CPU USAGE HISTORY (%)" "$CYAN" "${cpu_history[*]}"
+        draw_graph "RAM USAGE HISTORY (%)" "$GREEN" "${ram_history[*]}"
         echo -e "${CYAN}==============================================${NC}"
         echo -e "${YELLOW}Refreshing every 2 seconds | Press Q to return${NC}"
         echo -e "${CYAN}==============================================${NC}"
