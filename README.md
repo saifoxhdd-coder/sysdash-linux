@@ -1,6 +1,6 @@
 # SYSDASH - System Dashboard
 
-**Author:** Saif Eddine  
+**Team Members:** Saif Eddine EL HADDAD, Walid FIKRI, Hamza ZENAGUI  
 **Language:** Bash  
 **Platform:** Linux / WSL2
 
